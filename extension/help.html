@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Always On Top: finish setup</title>
+  <style>
+    body { font: 15px/1.6 system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 20px; color: #202124; }
+    h1 { font-size: 22px; }
+    code, pre { background: #f1f3f4; border-radius: 4px; padding: 2px 6px; font-size: 13px; }
+    pre { padding: 12px; overflow-x: auto; }
+    .error { background: #fce8e6; color: #a50e0e; padding: 10px 14px; border-radius: 6px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #202124; color: #e8eaed; }
+      code, pre { background: #303134; }
+      .error { background: #5c1f1a; color: #f6aea9; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Always On Top needs its helper app</h1>
+  <p>Browsers don't let extensions move windows above other apps, so this extension uses a small Windows
+     helper to do it. The helper isn't installed or couldn't be started.</p>
+  <p class="error" id="error" hidden></p>
+  <h2>Install the helper</h2>
+  <ol>
+    <li>Open PowerShell in the <code>browser-always-on-top</code> folder (the one that contains
+        <code>install.ps1</code>).</li>
+    <li>Run:
+      <pre>powershell -ExecutionPolicy Bypass -File .\install.ps1</pre></li>
+    <li>Click the toolbar button again. No browser restart is needed.</li>
+  </ol>
+  <p>Shortcut: <code>Alt+Shift+P</code>. You can change it on the browser's extension shortcuts page.</p>
+  <p>Still stuck? See <a href="https://github.com/lawrencekm/browser-always-on-top#troubleshooting">troubleshooting</a>
+     or <a href="https://github.com/lawrencekm/browser-always-on-top/issues">open an issue</a>.</p>
+  <script src="help.js"></script>
+</body>
+</html>
