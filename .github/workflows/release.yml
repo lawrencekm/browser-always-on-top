@@ -1,0 +1,25 @@
+# Publishes a release with a ZIP whenever a version tag such as v1.2.0 is pushed.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          git archive --format=zip --prefix="$REPO/" -o "$REPO-$version.zip" HEAD
+          # Release notes: this version's section of the changelog
+          awk -v v="$version" '/^## /{on=($2==v); next} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" "$REPO-$version.zip" --title "$GITHUB_REF_NAME" --notes-file notes.md

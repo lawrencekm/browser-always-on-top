@@ -52,4 +52,4 @@ Write-Host 'Helper installed. If you have not loaded the extension yet:' -Foregr
 Write-Host '  1. Open chrome://extensions (or edge://extensions) and turn on Developer mode.'
 Write-Host "  2. Click 'Load unpacked' and pick: $(Join-Path $root 'extension')"
 Write-Host "  3. Its ID should be $extensionId"
-Write-Host '  4. Pin the extension to the toolbar, then click it (or press Alt+Shift+P).'
+Write-Host '  4. Pin the extension to the toolbar, then click it and flip the switch (or press Alt+Shift+O).'

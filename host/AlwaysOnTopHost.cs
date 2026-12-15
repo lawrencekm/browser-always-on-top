@@ -90,13 +90,13 @@ public static class AlwaysOnTopHost
 
     // ---- Picking the window ------------------------------------------------------
 
-    // The extension only calls us from a toolbar click or keyboard shortcut, so the
-    // browser window is normally in front. The active tab's title is used to confirm
+    // The extension only calls us from its popup or keyboard shortcut, so the browser
+    // window (or the popup it owns) is normally in front. The active tab's title is used to confirm
     // that, and to find the window by title if something else grabbed the foreground.
     static IntPtr FindTarget(string hint)
     {
         IntPtr fg = GetForegroundWindow();
-        if (fg != IntPtr.Zero) fg = GetAncestor(fg, GA_ROOT);
+        if (fg != IntPtr.Zero) fg = GetAncestor(fg, GA_ROOTOWNER);   // from the popup to the window that owns it
 
         bool fgIsBrowser = IsBrowserWindow(fg);
         if (fgIsBrowser && TitleMatches(fg, hint)) return fg;
@@ -166,7 +166,7 @@ public static class AlwaysOnTopHost
         return sb.ToString();
     }
 
-    const uint GA_ROOT = 2;
+    const uint GA_ROOTOWNER = 3;
     const int GWL_EXSTYLE = -20;
     const int WS_EX_TOPMOST = 0x8;
     const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;

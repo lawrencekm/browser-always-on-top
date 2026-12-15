@@ -6,7 +6,7 @@
 
 <p align="center">
   Keep a browser window above all your other windows on Windows.<br>
-  One click pins it. One more click unpins it.
+  Flip the switch to pin it. Flip it back to unpin it.
 </p>
 
 ---
@@ -22,11 +22,13 @@ that the extension talks to through the browser's native messaging. See
 
 ## Features
 
-- **One click or one shortcut.** Click the toolbar button or press **Alt+Shift+P** to pin
-  the current window; do it again to unpin.
+- **A clear on/off switch.** Click the toolbar button to see whether the window is pinned, and
+  flip the switch to change it.
+- **One shortcut.** Press **Alt+Shift+O** to pin or unpin straight away. The popup appears for a
+  moment to confirm it.
 - **Per window.** Pin one window and leave the rest alone. The toolbar icon turns blue in
   pinned windows.
-- **Unpin everything.** Right-click the toolbar button → **Unpin all browser windows**.
+- **Unpin everything.** Click **Unpin all** in the popup, or right-click the toolbar button.
 - **Works with Smart App Control.** The helper doesn't use an unsigned `.exe`, so it runs on
   Windows 11 PCs where Smart App Control is on.
 - **No admin rights, no network, no tracking.** Everything stays on your machine.
@@ -78,8 +80,9 @@ in `manifest.json`, so the helper accepts it on every machine.
 
 | What | How |
 | --- | --- |
-| Pin or unpin the current window | Click the toolbar button, or press **Alt+Shift+P** |
-| Unpin every browser window | Right-click the toolbar button → **Unpin all browser windows** |
+| See whether this window is pinned | Click the toolbar button |
+| Pin or unpin the current window | Flip the switch in the popup, or press **Alt+Shift+O** |
+| Unpin every browser window | **Unpin all** in the popup, or right-click the toolbar button |
 | Change the shortcut | `chrome://extensions/shortcuts` |
 
 A blue icon means the window is pinned; grey means it isn't. Pinning lasts until you unpin
@@ -88,13 +91,13 @@ the window or close it.
 ## How it works
 
 ```
-toolbar click ──► extension ──native messaging──► AlwaysOnTopHost.bat
+switch or shortcut ──► extension ──native messaging──► AlwaysOnTopHost.bat
                                                     └─► powershell.exe
                                                           └─► AlwaysOnTopHost.cs (compiled in memory)
                                                                 └─► SetWindowPos(HWND_TOPMOST)
 ```
 
-1. When you click the button, the extension sends `{ "action": "toggle", "title": "<tab title>" }`
+1. When you flip the switch, the extension sends `{ "action": "on", "title": "<tab title>" }`
    to the helper.
 2. The helper finds the browser window that's in front, using the tab title to confirm it
    has the right one. It then sets or clears the window's always-on-top flag with the Win32
@@ -112,21 +115,21 @@ click while PowerShell starts.
 | Permission | Why it's needed |
 | --- | --- |
 | `nativeMessaging` | Talk to the helper that changes the window's stacking order |
-| `activeTab` | Read the current tab's title when you click, to find the right window |
+| `activeTab` | Read the current tab's title when you open the popup or use the shortcut, to find the right window |
 | `storage` | Remember which windows are pinned (cleared when the browser closes) |
-| `contextMenus` | The **Unpin all browser windows** item on the toolbar button |
+| `contextMenus` | The **Unpin all browser windows** item when you right-click the toolbar button |
 
 The extension makes no network requests and collects no data.
 
 ## Troubleshooting
 
-**A setup page opens when I click the button.** The browser can't reach the helper. Run
+**The popup says the helper didn't respond.** The browser can't reach the helper. Run
 `install.ps1` again. If you moved the folder, run it from the new location.
 
-**The button shows a red `!`.** Hover over the button to see the error. Usually the helper
-couldn't find the window. Click the button while the browser window is in front.
+**The button shows a red `!`.** The shortcut couldn't pin the window. Hover over the button to
+see the error, then try again while the browser window is in front.
 
-**Alt+Shift+P doesn't work.** Another app or extension may already use that shortcut. You
+**Alt+Shift+O doesn't work.** Another app or extension may already use that shortcut. You
 can set a different one at `chrome://extensions/shortcuts`.
 
 **Downloaded from a ZIP and nothing happens.** Windows marks downloaded files as untrusted.
@@ -146,7 +149,8 @@ Then remove the extension from the browser's extensions page and delete the fold
 ```
 extension/              Manifest V3 browser extension
   manifest.json
-  background.js         toolbar click, shortcut, per-window icon state
+  background.js         shortcut, per-window state, talks to the helper
+  popup.html, .css, .js the on/off switch
   help.html, help.js    setup page shown when the helper can't be reached
   icons/
 host/

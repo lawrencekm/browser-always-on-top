@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-15)
+
+- The toolbar button opens a popup that says whether the window is pinned, with a switch to
+  change it and an **Unpin all** button.
+- The shortcut pins or unpins straight away and shows the popup briefly to confirm it.
+- The shortcut is now **Alt+Shift+O**. Chrome and Edge reserve Alt+Shift+P, so it never worked.
+- Problems with the helper are explained in the popup.
+
 ## 1.0.0 (2026-12-13)
 
 First release.

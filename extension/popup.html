@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Always On Top</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <button id="switch" class="card" type="button" role="switch" aria-checked="false" aria-describedby="detail">
+    <span class="text">
+      <span class="label">Always on top</span>
+      <span class="state" id="state">OFF</span>
+    </span>
+    <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+  </button>
+  <p class="detail" id="detail" role="status">Other apps can cover this window.</p>
+
+  <div class="error" id="error" role="alert" hidden>
+    <p id="error-text"></p>
+    <button id="setup" type="button" hidden>Set up the helper</button>
+  </div>
+
+  <footer>
+    <span>Shortcut: <kbd id="shortcut">Alt+Shift+O</kbd></span>
+    <button id="unpin-all" type="button">Unpin all</button>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>
