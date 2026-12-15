@@ -75,7 +75,7 @@ Browsers don't let extensions put a window above other apps. So the extension as
 helper on your computer to do it, through the browser's
 [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
 The helper is a readable PowerShell script in the [`host`](host) folder. It starts when you flip
-the switch, changes the window and closes again, which takes about a second.
+the switch, changes the window and closes again, which usually takes a few seconds.
 
 ## Privacy
 
