@@ -19,7 +19,8 @@ jobs:
           REPO: ${{ github.event.repository.name }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          git archive --format=zip --prefix="$REPO/" -o "$REPO-$version.zip" HEAD
+          # The name stays the same for every version, so the download link never changes
+          git archive --format=zip -o "$REPO.zip" HEAD
           # Release notes: this version's section of the changelog
           awk -v v="$version" '/^## /{on=($2==v); next} on' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" "$REPO-$version.zip" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "$REPO.zip" --title "$GITHUB_REF_NAME" --notes-file notes.md

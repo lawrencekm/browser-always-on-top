@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-15)
+
+- Set up the helper by double-clicking `install.cmd`, and remove it with `uninstall.cmd`.
+- Shorter, step-by-step instructions with screenshots.
+
 ## 1.1.0 (2026-12-15)
 
 - The toolbar button opens a popup that says whether the window is pinned, with a switch to

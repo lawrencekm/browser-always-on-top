@@ -1,4 +1,5 @@
 # Always On Top: registers the native helper for the current user (no admin needed).
+# Double-click install.cmd, or run:
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1
 #
 # https://github.com/lawrencekm/browser-always-on-top
@@ -48,8 +49,12 @@ foreach ($b in $browsers.GetEnumerator()) {
 }
 
 Write-Host ''
-Write-Host 'Helper installed. If you have not loaded the extension yet:' -ForegroundColor Green
-Write-Host '  1. Open chrome://extensions (or edge://extensions) and turn on Developer mode.'
-Write-Host "  2. Click 'Load unpacked' and pick: $(Join-Path $root 'extension')"
-Write-Host "  3. Its ID should be $extensionId"
-Write-Host '  4. Pin the extension to the toolbar, then click it and flip the switch (or press Alt+Shift+O).'
+Write-Host 'The helper is installed.' -ForegroundColor Green
+Write-Host ''
+Write-Host 'Now add the extension to your browser:'
+Write-Host '  1. Open chrome://extensions (edge://extensions or brave://extensions in those browsers).'
+Write-Host '  2. Turn on Developer mode.'
+Write-Host '  3. Click "Load unpacked" and choose this folder:'
+Write-Host "     $(Join-Path $root 'extension')" -ForegroundColor Cyan
+Write-Host ''
+Write-Host 'Keep this folder where it is: the browser uses it every time.'

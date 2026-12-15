@@ -1,4 +1,5 @@
 # Always On Top: removes the native helper registration.
+# Double-click uninstall.cmd, or run:
 #   powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 # Remove the extension itself from the browser's extensions page.
 #
@@ -14,4 +15,5 @@ foreach ($key in 'HKCU\Software\Google\Chrome\NativeMessagingHosts',
 }
 
 Remove-Item (Join-Path $PSScriptRoot "host\$hostName.json") -ErrorAction SilentlyContinue
-Write-Host 'Helper unregistered.'
+Write-Host 'The helper is removed.' -ForegroundColor Green
+Write-Host 'You can now remove the extension from your browser and delete this folder.'
