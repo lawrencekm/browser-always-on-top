@@ -33,8 +33,11 @@ leave the key as it is.
 
 ## Before you open a pull request
 
-Check that pinning and unpinning work from both the popup and the shortcut, with two browser
-windows open.
+With two browser windows open, check that pinning and unpinning work from both the popup and the
+shortcut. Include the cases that are easy to miss:
+
+- Click another app straight after flipping the switch. The window should still end up on top.
+- Pin a window that's showing `chrome://extensions`, where the extension can't read the tab's title.
 
 ## Releasing
 

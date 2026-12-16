@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2 (2026-12-16)
+
+- Fixed the popup saying **ON** when the window wasn't on top. It now waits for Windows to confirm.
+- Fixed windows not going on top while another app was in front, and on pages such as
+  `chrome://extensions` and the new tab page.
+- Much faster: once the helper has started, changes take effect almost immediately.
+- The toolbar icon shows **…** while a change is on its way and **!** if it fails, even after the
+  popup is closed.
+- **Unpin all** only affects the browser you use it in.
+
 ## 1.1.1 (2026-12-15)
 
 - Set up the helper by double-clicking `install.cmd`, and remove it with `uninstall.cmd`.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Always On Top",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Keep the current browser window above all other windows. Click the toolbar button or press Alt+Shift+O.",
   "homepage_url": "https://github.com/lawrencekm/browser-always-on-top",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1+ztnw2Fl3R+Hbj/wqFxr6u86uIAqDa74B2NdD+1YBSlECJJ7WLAW5rjcP1S1uQsLrDpAuJvY5A0zYecFsAFtkpAmn5pFkC2aHYPdVAk5OWdcMLh9Sg4H1AaL2ugx/v9ufOJDTe3GlxueZ0Df/2dGDR+j44SAJwoPVd5AcFjHXN1ed6SklJeN0mo5wbhN1v9RaYvdzXkHqvb8lEOs9tBr0i8tE1mo/HStLsAiQ4WVJ0LpB9h80GEUM+thQE7s4i9iFRwQDD4OO2+BnaDbG5TU20niglmaxH8hHcijcH81A/Cb3uBlH+i/jgCN/8AdtG435i3EGk3li785+jflhreVwIDAQAB",

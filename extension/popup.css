@@ -41,6 +41,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 [aria-checked="true"] .track { background: var(--on); }
 [aria-checked="true"] .thumb { left: 25px; }
 [aria-busy="true"] { cursor: progress; }
+[aria-busy="true"] .state { font-size: 20px; line-height: 1.44; }
 @media (prefers-reduced-motion: no-preference) {
   .track, .card { transition: background-color 120ms; }
   .thumb { transition: left 120ms; }

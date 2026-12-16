@@ -65,7 +65,8 @@ Each window is pinned separately, and stays pinned until you unpin or close it.
 | "Manifest file is missing or unreadable" | Choose the `extension` folder itself, not the folder around it. |
 | Windows blocks `install.cmd` | Unblock the ZIP (step 1.2), then extract it again. |
 | The shortcut does nothing | Another app or extension may use it. Set a different one at `chrome://extensions/shortcuts`. |
-| The icon shows a red **!** | Hover over it to read the error, then try again with the browser window in front. |
+| The icon shows a red **!** | The change didn't go through. Hover over the icon to read why, then try again. |
+| The first click takes a few seconds | The helper is starting. The icon shows **…** until it's done, and later clicks are quick. |
 
 Still stuck? [Open an issue](https://github.com/lawrencekm/browser-always-on-top/issues/new/choose).
 
@@ -74,8 +75,9 @@ Still stuck? [Open an issue](https://github.com/lawrencekm/browser-always-on-top
 Browsers don't let extensions put a window above other apps. So the extension asks a small
 helper on your computer to do it, through the browser's
 [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
-The helper is a readable PowerShell script in the [`host`](host) folder. It starts when you flip
-the switch, changes the window and closes again, which usually takes a few seconds.
+The helper is a readable PowerShell script in the [`host`](host) folder. It starts when you open
+the popup or use the shortcut, which takes a few seconds, and closes after two minutes without use.
+The popup only says **ON** once Windows confirms that the window is on top.
 
 ## Privacy
 

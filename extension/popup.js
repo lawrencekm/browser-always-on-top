@@ -7,15 +7,27 @@
 const CONFIRM_MS = 1800; // how long the popup stays up after the keyboard shortcut
 
 const $ = (id) => document.getElementById(id);
-let target; // { tabId, windowId, title }
 let latest = 0; // number of the newest request, so a slow older reply can't overwrite it
 
+const target = chrome.tabs.query({ active: true, currentWindow: true })
+  .then(([tab]) => ({ tabId: tab.id, windowId: tab.windowId, title: tab.title || '' }));
+
+// on: true, false, or null when we couldn't find out
 function show(on) {
-  $('switch').setAttribute('aria-checked', String(on));
-  $('state').textContent = on ? 'ON' : 'OFF';
+  $('switch').setAttribute('aria-checked', String(!!on));
+  $('switch').removeAttribute('aria-busy');
+  $('state').textContent = on ? 'ON' : on === null ? 'Unknown' : 'OFF';
   $('detail').textContent = on
     ? 'This window stays above your other apps.'
-    : 'Other apps can cover this window.';
+    : on === null ? "Couldn't check this window." : 'Other apps can cover this window.';
+}
+
+// The switch only moves once Windows has confirmed the change.
+function showWorking(text) {
+  $('switch').setAttribute('aria-busy', 'true');
+  $('state').textContent = text;
+  $('detail').textContent = 'You can close this. It finishes by itself.';
+  showError(null);
 }
 
 function showError(reply) {
@@ -29,22 +41,21 @@ function showError(reply) {
 
 async function request(type, extra = {}) {
   const id = ++latest;
-  const reply = await chrome.runtime.sendMessage({ type, ...target, ...extra });
+  const reply = await chrome.runtime.sendMessage({ type, ...(await target), ...extra });
   if (id !== latest) return;
-  $('switch').removeAttribute('aria-busy');
-  show(reply.on);
+  show(!reply.ok && reply.on ? null : reply.on);
   showError(reply.ok ? null : reply);
 }
 
 $('switch').addEventListener('click', () => {
+  if ($('switch').hasAttribute('aria-busy')) return;
   const on = $('switch').getAttribute('aria-checked') !== 'true';
-  show(on); // show it straight away; the reply corrects it if the helper fails
-  $('switch').setAttribute('aria-busy', 'true');
+  showWorking(on ? 'Turning on…' : 'Turning off…');
   request('set', { on });
 });
 
 $('unpin-all').addEventListener('click', () => {
-  show(false);
+  showWorking('Unpinning…');
   request('unpin-all');
 });
 
@@ -54,11 +65,8 @@ $('setup').addEventListener('click', async () => {
 });
 
 async function init() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  target = { tabId: tab.id, windowId: tab.windowId, title: tab.title || '' };
-
-  const { on, confirming } = await chrome.runtime.sendMessage({ type: 'get', ...target });
-  show(on);
+  const { on, confirming } = await chrome.runtime.sendMessage({ type: 'get', ...(await target) });
+  if (latest === 0) show(on); // unless the switch was already clicked
 
   const command = (await chrome.commands.getAll()).find((c) => c.name === 'toggle-pin');
   $('shortcut').textContent = command?.shortcut || 'not set';
@@ -70,7 +78,8 @@ async function init() {
       document.documentElement.addEventListener(event, () => clearTimeout(timer), { once: true });
     }
   } else if (latest === 0) {
-    request('check'); // another tool may have changed the window since we last looked
+    $('detail').textContent = 'Checking…'; // something else may have changed the window
+    request('check'); // this also starts the helper, so a click is quick
   }
 }
 

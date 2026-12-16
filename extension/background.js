@@ -7,22 +7,32 @@
 
 const HOST = 'com.alwaysontop.host';
 
-// ---- State: which browser windows are pinned (cleared when the browser quits) ----
+// ---- State (cleared when the browser quits) ----
+// pinned:  { windowId: true } for windows that are on top
+// handles: { windowId: hwnd } for windows the helper has already identified
 
-async function getPinned() {
-  const { pinned = {} } = await chrome.storage.session.get('pinned');
-  return pinned;
+async function getState() {
+  const { pinned = {}, handles = {} } = await chrome.storage.session.get(['pinned', 'handles']);
+  return { pinned, handles };
 }
 
 async function isPinned(windowId) {
-  return !!(await getPinned())[windowId];
+  return !!(await getState()).pinned[windowId];
 }
 
-async function setPinned(windowId, on) {
-  const pinned = await getPinned();
-  if (on) pinned[windowId] = true;
+async function saveWindow(windowId, reply) {
+  const { pinned, handles } = await getState();
+  if (reply.topmost) pinned[windowId] = true;
   else delete pinned[windowId];
-  await chrome.storage.session.set({ pinned });
+  if (reply.sure) handles[windowId] = reply.hwnd;
+  await chrome.storage.session.set({ pinned, handles });
+}
+
+async function forgetWindow(windowId) {
+  const { pinned, handles } = await getState();
+  delete pinned[windowId];
+  delete handles[windowId];
+  await chrome.storage.session.set({ pinned, handles });
 }
 
 // ---- Toolbar icon (set per tab, so each window shows its own state) ----
@@ -53,55 +63,111 @@ async function paintTabInWindow(tabId, windowId) {
 }
 
 // ---- Talking to the native helper ----
+// The helper takes a few seconds to start, so it's kept running for a while between requests.
 
-async function sendToHost(message) {
-  try {
-    const reply = await chrome.runtime.sendNativeMessage(HOST, message);
-    return reply ?? { ok: false, error: 'The helper sent an empty reply.' };
-  } catch (e) {
-    return { ok: false, error: e.message, unreachable: true };
-  }
+const IDLE_MS = 2 * 60 * 1000;
+const TIMEOUT_MS = 30 * 1000;
+let port = null;
+let settle = null; // hands the reply to the request that's waiting for it
+let timer;
+
+function connect() {
+  const p = chrome.runtime.connectNative(HOST);
+  p.onMessage.addListener((reply) => settle?.(reply));
+  p.onDisconnect.addListener(() => {
+    const error = chrome.runtime.lastError?.message || 'The helper closed.';
+    if (port !== p) return;
+    port = null;
+    settle?.({ ok: false, error, unreachable: true });
+  });
+  return p;
 }
 
-// One request at a time, so a quick second click can't overtake the first.
+function disconnect() {
+  port?.disconnect();
+  port = null;
+}
+
+function sendToHost(message) {
+  return new Promise((resolve) => {
+    settle = (reply) => {
+      settle = null;
+      clearTimeout(timer);
+      if (port) timer = setTimeout(disconnect, IDLE_MS);
+      resolve(reply);
+    };
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      disconnect();
+      settle?.({ ok: false, error: 'It took too long to answer.', unreachable: true });
+    }, TIMEOUT_MS);
+    port ??= connect();
+    port.postMessage(message);
+  });
+}
+
+// One request at a time, so each one sees the result of the one before.
 let queue = Promise.resolve();
-function callHost(message) {
-  const reply = queue.then(() => sendToHost(message));
-  queue = reply;
-  return reply;
+function inTurn(task) {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
 }
 
-// action: "on", "off", "toggle" or "status". The tab title (available through activeTab)
-// lets the helper confirm it found the right window.
-async function changeWindow(action, { windowId, title = '' }) {
-  const reply = await callHost({ action, title });
-  if (reply.ok) {
-    await setPinned(windowId, reply.topmost);
-    await paintWindow(windowId);
-  }
-  return { ...reply, on: await isPinned(windowId) };
+// action: "on", "off", "toggle" or "status". The rest are clues that let the helper pick the
+// right window: the tab's title (available through activeTab), where the window is, and the
+// handles we already know.
+function changeWindow(action, { windowId, title = '' }) {
+  return inTurn(async () => {
+    const { handles } = await getState();
+    const { [windowId]: hwnd = 0, ...rest } = handles;
+    const { left, top, width, height } = await chrome.windows.get(windowId).catch(() => ({}));
+    const bounds = { left, top, width, height };
+    const reply = await sendToHost({ action, title, bounds, hwnd, others: Object.values(rest) });
+    if (reply.ok) {
+      await saveWindow(windowId, reply);
+      await paintWindow(windowId);
+    }
+    return { ...reply, on: await isPinned(windowId) };
+  });
 }
 
-async function unpinAll() {
-  const reply = await callHost({ action: 'offall' });
-  if (reply.ok) {
-    const windowIds = Object.keys(await getPinned()).map(Number);
-    await chrome.storage.session.set({ pinned: {} });
-    await Promise.all(windowIds.map((id) => paintWindow(id).catch(() => {})));
-  }
-  return reply;
+function unpinAll() {
+  return inTurn(async () => {
+    const reply = await sendToHost({ action: 'offall' });
+    if (reply.ok) {
+      const windowIds = Object.keys((await getState()).pinned).map(Number);
+      await chrome.storage.session.set({ pinned: {} });
+      await Promise.all(windowIds.map((id) => paintWindow(id).catch(() => {})));
+    }
+    return reply;
+  });
 }
 
-// For errors that happen while the popup isn't open to show them.
-async function showErrorOnButton(tab, reply) {
-  await chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#d93025' });
-  await chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
-  await chrome.action.setTitle({ tabId: tab.id, title: `Always On Top: ${reply.error}` });
-  if (reply.unreachable) {
-    // Most likely the helper isn't installed yet: show the setup page.
-    const url = chrome.runtime.getURL(`help.html?error=${encodeURIComponent(reply.error)}`);
-    await chrome.tabs.create({ url, windowId: tab.windowId });
+// The button shows "…" while a change is on its way, so it's visible without the popup.
+async function showWorkingOnButton(tabId) {
+  try {
+    await chrome.action.setBadgeBackgroundColor({ tabId, color: '#5f6368' });
+    await chrome.action.setBadgeText({ tabId, text: '…' });
+  } catch {
+    // The tab closed in the meantime.
   }
+}
+
+// The popup may be closed by the time something fails, so the button shows it too.
+async function showErrorOnButton(tabId, reply) {
+  try {
+    await chrome.action.setBadgeBackgroundColor({ tabId, color: '#d93025' });
+    await chrome.action.setBadgeText({ tabId, text: '!' });
+    await chrome.action.setTitle({ tabId, title: `Always On Top: ${reply.error}` });
+  } catch {
+    // The tab closed in the meantime.
+  }
+}
+
+async function openSetup(reply, windowId) {
+  const url = chrome.runtime.getURL(`help.html?error=${encodeURIComponent(reply.error)}`);
+  await chrome.tabs.create({ url, windowId });
 }
 
 // ---- Popup ----
@@ -117,8 +183,12 @@ async function handleMessage(message) {
     }
     case 'check':
       return changeWindow('status', message);
-    case 'set':
-      return changeWindow(message.on ? 'on' : 'off', message);
+    case 'set': {
+      await showWorkingOnButton(message.tabId);
+      const reply = await changeWindow(message.on ? 'on' : 'off', message);
+      if (!reply.ok) await showErrorOnButton(message.tabId, reply);
+      return reply;
+    }
     case 'unpin-all': {
       const reply = await unpinAll();
       return { ...reply, on: await isPinned(message.windowId) };
@@ -134,8 +204,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // ---- Keyboard shortcut: toggle at once, then open the popup briefly to confirm ----
 
 async function toggleFromShortcut(tab) {
-  const reply = await changeWindow('toggle', tab);
-  if (!reply.ok) return showErrorOnButton(tab, reply);
+  await showWorkingOnButton(tab.id);
+  const reply = await changeWindow('toggle', { windowId: tab.windowId, title: tab.title });
+  if (!reply.ok) {
+    await showErrorOnButton(tab.id, reply);
+    // Most likely the helper isn't set up yet.
+    if (reply.unreachable) await openSetup(reply, tab.windowId);
+    return;
+  }
   try {
     confirming = true;
     await chrome.action.openPopup({ windowId: tab.windowId });
@@ -162,7 +238,7 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'unpin-all') return;
   const reply = await unpinAll();
-  if (!reply.ok && tab) await showErrorOnButton(tab, reply);
+  if (!reply.ok && tab) await showErrorOnButton(tab.id, reply);
 });
 
 // ---- Keep icons right as tabs move around ----
@@ -170,4 +246,4 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => paintTabInWindow(tabId, windowId));
 chrome.tabs.onCreated.addListener((tab) => paintTabInWindow(tab.id, tab.windowId));
 chrome.tabs.onAttached.addListener((tabId, { newWindowId }) => paintTabInWindow(tabId, newWindowId));
-chrome.windows.onRemoved.addListener((windowId) => setPinned(windowId, false));
+chrome.windows.onRemoved.addListener((windowId) => inTurn(() => forgetWindow(windowId)));
