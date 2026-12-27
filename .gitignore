@@ -5,3 +5,6 @@ host/*.json
 *.exe
 *.dll
 *.pdb
+
+# Agent worktrees (CLAUDE.md, "How agents work here")
+.claude/worktrees/
