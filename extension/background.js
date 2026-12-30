@@ -117,8 +117,10 @@ function inTurn(task) {
 // action: "on", "off", "toggle" or "status". The rest are clues that let the helper pick the
 // right window: the tab's title (available through activeTab), where the window is, and the
 // handles we already know.
-function changeWindow(action, { windowId, title = '' }) {
+function changeWindow(action, { tabId, windowId, title = '' }) {
   return inTurn(async () => {
+    // Again: the request before this one may have cleared it.
+    if (action !== 'status') await showWorkingOnButton(tabId);
     const { handles } = await getState();
     const { [windowId]: hwnd = 0, ...rest } = handles;
     const { left, top, width, height } = await chrome.windows.get(windowId).catch(() => ({}));
@@ -132,13 +134,19 @@ function changeWindow(action, { windowId, title = '' }) {
   });
 }
 
-function unpinAll() {
+// tabId: the tab it was used from. Its button shows the progress and any error.
+async function unpinAll(tabId) {
+  await showWorkingOnButton(tabId);
   return inTurn(async () => {
+    await showWorkingOnButton(tabId); // again: the request before this one may have cleared it
     const reply = await sendToHost({ action: 'offall' });
     if (reply.ok) {
       const windowIds = Object.keys((await getState()).pinned).map(Number);
       await chrome.storage.session.set({ pinned: {} });
       await Promise.all(windowIds.map((id) => paintWindow(id).catch(() => {})));
+      await paintTab(tabId, false); // its window may not have been pinned
+    } else {
+      await showErrorOnButton(tabId, reply);
     }
     return reply;
   });
@@ -190,7 +198,7 @@ async function handleMessage(message) {
       return reply;
     }
     case 'unpin-all': {
-      const reply = await unpinAll();
+      const reply = await unpinAll(message.tabId);
       return { ...reply, on: await isPinned(message.windowId) };
     }
   }
@@ -205,7 +213,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 async function toggleFromShortcut(tab) {
   await showWorkingOnButton(tab.id);
-  const reply = await changeWindow('toggle', { windowId: tab.windowId, title: tab.title });
+  const reply = await changeWindow('toggle', {
+    tabId: tab.id,
+    windowId: tab.windowId,
+    title: tab.title,
+  });
   if (!reply.ok) {
     await showErrorOnButton(tab.id, reply);
     // Most likely the helper isn't set up yet.
@@ -235,10 +247,9 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== 'unpin-all') return;
-  const reply = await unpinAll();
-  if (!reply.ok && tab) await showErrorOnButton(tab.id, reply);
+  unpinAll(tab?.id ?? chrome.tabs.TAB_ID_NONE); // without a tab there's no button to update
 });
 
 // ---- Keep icons right as tabs move around ----

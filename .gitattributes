@@ -6,6 +6,7 @@
 # Not needed in the download
 .github export-ignore
 docs export-ignore
+test export-ignore
 CONTRIBUTING.md export-ignore
 CLAUDE.md export-ignore
 .gitattributes export-ignore

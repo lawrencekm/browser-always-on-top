@@ -23,6 +23,7 @@ There's nothing to build.
 | `host/AlwaysOnTopHost.ps1` | Compiles the C# file in memory and runs it |
 | `host/AlwaysOnTopHost.cs` | Finds the window and calls `SetWindowPos` |
 | `install.ps1`, `uninstall.ps1` | Add and remove the helper's registration for the current user |
+| `test/` | Automated tests for `extension/background.js`; not part of the release ZIP |
 
 The helper is a script rather than an `.exe` because Smart App Control in Windows 11 blocks
 unsigned programs.
@@ -31,7 +32,20 @@ The `key` in `manifest.json` keeps the extension's ID the same on every computer
 (`pgckgmjonbmigdonpachhlpnmpcgmeko`). The helper only accepts messages from that ID, so please
 leave the key as it is.
 
+## Running the tests
+
+You need [Node.js](https://nodejs.org) 22 or newer and nothing else. From the repository's folder:
+
+```
+node --test
+```
+
+The tests run `extension/background.js` against a stand-in for the browser and the helper, so they
+work on any system and don't touch your windows.
+
 ## Before you open a pull request
+
+Run the tests.
 
 With two browser windows open, check that pinning and unpinning work from both the popup and the
 shortcut. Include the cases that are easy to miss:
