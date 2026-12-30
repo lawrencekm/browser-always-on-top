@@ -117,8 +117,10 @@ function inTurn(task) {
 // action: "on", "off", "toggle" or "status". The rest are clues that let the helper pick the
 // right window: the tab's title (available through activeTab), where the window is, and the
 // handles we already know.
-function changeWindow(action, { windowId, title = '' }) {
+function changeWindow(action, { tabId, windowId, title = '' }) {
   return inTurn(async () => {
+    // Again: the request before this one may have cleared it.
+    if (action !== 'status') await showWorkingOnButton(tabId);
     const { handles } = await getState();
     const { [windowId]: hwnd = 0, ...rest } = handles;
     const { left, top, width, height } = await chrome.windows.get(windowId).catch(() => ({}));
@@ -211,7 +213,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 async function toggleFromShortcut(tab) {
   await showWorkingOnButton(tab.id);
-  const reply = await changeWindow('toggle', { windowId: tab.windowId, title: tab.title });
+  const reply = await changeWindow('toggle', {
+    tabId: tab.id,
+    windowId: tab.windowId,
+    title: tab.title,
+  });
   if (!reply.ok) {
     await showErrorOnButton(tab.id, reply);
     // Most likely the helper isn't set up yet.
