@@ -13,6 +13,13 @@ Several agents work on this repo at once. The main folder belongs to the owner: 
 5. **Never** push to `main`, push a version tag (it publishes a release), merge a PR, force-push, or touch another agent's branch, worktree or uncommitted files. Only the owner merges and releases.
 6. **Conflicts are the PR author's job.** If your PR falls behind, merge `origin/main` into it, test and push.
 7. **One helper per computer.** `install.cmd` registers the helper by folder path, so running it in a worktree points the owner's browsers at that worktree. Ask the owner before you run it or `uninstall.cmd`.
-8. **Clean up after the merge.** When `gh pr view` says MERGED and the worktree has nothing uncommitted or unpushed, remove it with `git worktree remove` (never `--force`) and delete the local branch.
+8. **Clean up before you finish.** Do this at the end of every task, also one you stop early. Leftover worktrees, copies and build output fill the disk.
+   - Stop the servers, watchers, browsers and containers you started, by process id and never by name: other agents run the same programs.
+   - After you push the PR, delete the test browser profiles, zip files and screenshots you made. Nothing is built here, so there is no build output.
+   - Delete what you made outside your worktree for this task: temporary files, logs, screenshots, database dumps and test databases. Never drop a shared database.
+   - Never put a copy or checkout of this repo anywhere but `.claude/worktrees/`.
+   - Delete only what you made. First look for ignored files worth keeping (`.env`, uploads, notes). If a folder is a link, remove the link, never what it points to.
+   - In your last message, say what you left on the disk and why.
+9. **Clean up after the merge.** When `gh pr view` says MERGED and the worktree has nothing uncommitted or unpushed, remove it with `git worktree remove` (never `--force`) and delete the local branch. That also deletes ignored files, so save any worth keeping first. When you start a task, run `git worktree list` and tell the owner about worktrees whose PR is already merged.
 
 End your work with the PR link and one line: ready to merge, or what it is waiting for.
